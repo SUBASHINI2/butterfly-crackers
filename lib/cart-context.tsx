@@ -120,7 +120,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = () => {
     setItems([]);
-    toast.success('Cart cleared');
+    // toast.success('Cart cleared');
   };
 
   return (

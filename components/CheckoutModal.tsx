@@ -1,15 +1,15 @@
 // components/CheckoutModal.tsx
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Modal } from 'antd';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
-import * as Yup from 'yup';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/lib/cart-context';
 import type { CartItem } from '@/types';
 import { createEstimatePdf } from './createEstimatePdf';
+import { CheckoutSchema } from '@/lib/helper/validationSchema';
 
 type CheckoutModalProps = {
   open: boolean;
@@ -18,28 +18,12 @@ type CheckoutModalProps = {
   onSuccess?: (payload: any) => void;
 };
 
-const phoneRegex = /^[6-9]\d{9}$/;
-const pinRegex = /^\d{6}$/;
-
-const CheckoutSchema = Yup.object().shape({
-  name: Yup.string().trim().min(2, 'Too short').required('Name is required'),
-  email: Yup.string().trim().email('Invalid email').required('Email is required'),
-  phone: Yup.string().trim().matches(phoneRegex, 'Invalid phone').required('Phone is required'),
-  alternate: Yup.string()
-    .trim()
-    .nullable()
-    .notRequired()
-    .test('alt-phone', 'Invalid alternate number', (val) => !val || phoneRegex.test(val)),
-  district: Yup.string().trim().required('District is required'),
-  address: Yup.string().trim().min(8, 'Enter full address').required('Address is required'),
-  pinCode: Yup.string().trim().matches(pinRegex, 'PIN must be 6 digits').required('PIN is required'),
-});
 
 export function CheckoutModal({ open, onClose, total, onSuccess }: CheckoutModalProps) {
   const WEB_APP_URL: any = process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL;
   const API_KEY = process.env.NEXT_PUBLIC_API_KEY;
-  const { items } = useCart();
-
+  const { items, clearCart } = useCart();
+  const [loader, setLoader] = useState<boolean>(false)
   const initialValues = {
     name: '',
     email: '',
@@ -63,8 +47,24 @@ export function CheckoutModal({ open, onClose, total, onSuccess }: CheckoutModal
     });
 
   const handleSubmit = async (values: typeof initialValues, { setSubmitting }: any) => {
+  
+    // Simulate API Calls for testing
+    //  setLoader(true)
+    // setSubmitting(true);
+
+    // setTimeout(()=>{
+    //       setLoader(false)
+    //       clearCart();
+    //         toast.success('Order placed!');
+    //       // onSuccess?.(payload);
+    //   // onClose();
+    // },4000)
+
+
+
     try {
-      setSubmitting(true);
+       setLoader(true)
+    setSubmitting(true);
 
       const payload: any = {
         customer: values,
@@ -85,27 +85,20 @@ export function CheckoutModal({ open, onClose, total, onSuccess }: CheckoutModal
       const { blob: pdfBlob, fileName } = await createEstimatePdf(payload.items, payload.customer, meta);
 
       // Download for user
-      try {
-        const url = URL.createObjectURL(pdfBlob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      } catch (e) {
-        console.warn('Download failed', e);
-      }
-
-
-
-      // ------------------------
-      // 🚀 NEW: UPLOAD USING FORMDATA
-      // ------------------------
+      // try {
+      //   const url = URL.createObjectURL(pdfBlob);
+      //   const a = document.createElement('a');
+      //   a.href = url;
+      //   a.download = fileName;
+      //   document.body.appendChild(a);
+      //   a.click();
+      //   a.remove();
+      //   URL.revokeObjectURL(url);
+      // } catch (e) {
+      //   console.warn('Download failed', e);
+      // }
       try {
         const form = new FormData();
-
         // form.append('apiKey', String(API_KEY ?? ''));
         form.append('name', values.name);
         form.append('email', values.email);
@@ -125,31 +118,34 @@ export function CheckoutModal({ open, onClose, total, onSuccess }: CheckoutModal
         // Apps Script DOES NOT parse multipart by default.
         // You must update your Apps Script or use a Next.js API proxy.
 
-     const resp = await fetch('/api/upload-estimate', {
+        const resp = await fetch('/api/upload-estimate', {
           method: "POST",
-          body: form, // browser sets boundary automatically
+          body: form,
         });
 
         const data = await resp.json().catch(() => null);
 
         if (data && data.success) {
-          toast.success('Uploaded to Drive successfully.');
+          // toast.success('Uploaded to Drive successfully.');
           payload.estimateFileUrl = data.fileUrl;
         } else {
-          toast.error('Server upload failed.');
+          // toast.error('Server upload failed.');
           console.warn('Upload error:', data);
         }
       } catch (uploadErr) {
         console.error(uploadErr);
-        toast.error('Upload error');
+        // toast.error('Upload error');
       }
-
+      clearCart();
       toast.success('Order placed!');
-      onSuccess?.(payload);
-
+      setLoader(false)
+      setSubmitting(false);
+      onClose();
     } catch (err) {
       console.error(err);
-      toast.error('Something went wrong.');
+      setLoader(false)
+      setSubmitting(false);
+      toast.error('Something went wrong. Please try again');
     } finally {
       setSubmitting(false);
     }
@@ -214,9 +210,9 @@ export function CheckoutModal({ open, onClose, total, onSuccess }: CheckoutModal
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
-                <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
-                <Button disabled={isSubmitting} type="submit" className="bg-brand-orange text-white">
-                  {isSubmitting ? 'Placing...' : `Place Order (₹${total})`}
+                <Button variant="outline" disabled={loader} type="button" onClick={onClose}>Cancel</Button>
+                <Button disabled={loader} type="submit" className="bg-brand-orange text-white">
+                  {loader ? 'Placing Order...' : `Place Order (₹${total})`}
                 </Button>
               </div>
 

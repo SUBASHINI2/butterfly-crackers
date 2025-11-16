@@ -17,7 +17,7 @@ export default function Home() {
       <Footer />
       <FloatingCart/>
 {/* <FloatingCartManual/> */}
-      {/* <FireworksWithSound /> */}
+      <FireworksWithSound />
     </main>
   );
 }

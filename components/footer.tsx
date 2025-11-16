@@ -4,12 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Facebook, Twitter, Instagram, Mail, Phone, MapPin } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { toast } from 'sonner';
-import { Category } from '@/types';
 
-const categories: Category[] = [
+import { toast } from 'sonner';
+
+const categories: any = [
   'Rockets',
   'Sparklers',
   'Bombs',
@@ -111,7 +109,7 @@ export function Footer() {
           <div>
             <h3 className="mb-4 text-lg font-bold">Categories</h3>
             <ul className="space-y-2">
-              {categories.map((category) => (
+              {categories.map((category:any) => (
                 <li key={category}>
                   <button
                     onClick={() => scrollToSection('#products')}
